@@ -145,6 +145,7 @@ export function renderJournal(container: HTMLElement, ctx: PanelCtx): void {
       const noteEl = qs<HTMLTextAreaElement>(container, '#journalNote');
       upsert({ mood: parseInt(b.dataset.mood ?? '3', 10), note: noteEl?.value ?? entry?.note ?? '' }, false);
       saveFlash = 'Saved locally';
+      if (!entry) ctx.awardXp(5, 'Journal entry');
       ctx.mood('calm', 1600);
     });
   });

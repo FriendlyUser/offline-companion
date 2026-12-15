@@ -41,6 +41,8 @@ export interface Settings {
   currencySymbol: string;
 }
 
+export type RecurKind = 'none' | 'daily' | 'weekly' | 'monthly';
+
 export interface Todo {
   id: string;
   title: string; // plaintext only while unlocked / vault off
@@ -50,6 +52,9 @@ export interface Todo {
   priority: Priority;
   due: string | null; // yyyy-mm-dd
   tag: string;
+  projectId: string | null;
+  estimateMin: number; // 0 = no estimate
+  recur: RecurKind;
   createdAt: number;
   completedAt: number | null;
 }
@@ -84,6 +89,8 @@ export interface FocusSession {
   date: string; // yyyy-mm-dd
   minutes: number;
   endedAt: number;
+  todoId?: string | null;
+  todoTitle?: string;
 }
 
 export interface PomodoroState {
@@ -160,6 +167,56 @@ export interface SecretItem {
   updatedAt: number;
 }
 
+export interface Project {
+  id: string;
+  name: string;
+  color: string;
+  archived: boolean;
+  goalId: string | null;
+  createdAt: number;
+}
+
+export interface Milestone {
+  id: string;
+  title: string;
+  done: boolean;
+}
+
+export interface Goal {
+  id: string;
+  title: string;
+  unit: string;
+  current: number;
+  target: number;
+  deadline: string | null; // yyyy-mm-dd
+  createdAt: number;
+  milestones: Milestone[];
+}
+
+export interface Routine {
+  id: string;
+  name: string;
+  items: string[]; // task titles created when applied
+  preset?: boolean;
+}
+
+export interface Scene {
+  id: string;
+  name: string;
+  theme: ThemeId;
+  opacity: number;
+  compact: boolean;
+  focusSound: FocusSound;
+  preset?: boolean;
+}
+
+export interface XpLogEntry {
+  id: string;
+  at: number;
+  amount: number;
+  reason: string;
+}
+
 export interface StoreData {
   version: number;
   settings: Settings;
@@ -177,12 +234,18 @@ export interface StoreData {
   transactions: Transaction[];
   events: CalEvent[];
   secrets: SecretItem[];
+  projects: Project[];
+  goals: Goal[];
+  routines: Routine[];
+  scenes: Scene[];
+  xp: number;
+  xpLog: XpLogEntry[];
   vault: VaultMeta | null;
   onboarded: boolean;
   petCount: number;
 }
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export function newId(): string {
   const c = globalThis.crypto as Crypto | undefined;
@@ -251,6 +314,12 @@ export function defaultStore(): StoreData {
     transactions: [],
     events: [],
     secrets: [],
+    projects: [],
+    goals: [],
+    routines: [],
+    scenes: [],
+    xp: 0,
+    xpLog: [],
     pomodoro: defaultPomodoro(),
     vault: null,
     onboarded: false,

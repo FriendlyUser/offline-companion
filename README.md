@@ -58,6 +58,18 @@ with goal, stretch suggestions, gentle water/break/posture nudges
 
 **Home+** — 12-week focus heatmap and an auto-generated week-in-review (focus trend, tasks done, journal mood, recipes cooked, habit check-ins, money net)
 
+**Projects, Goals & Routines (Goals tab)** — organise tasks into coloured projects (filterable chips in Tasks, linkable to goals, archivable), track goals with numeric progress, milestones and deadlines, and apply routines (built-in Morning / Evening / Weekly presets plus your own) that generate today's tasks without duplicates
+
+**Recurring tasks & time tracking** — tasks can repeat daily/weekly/monthly (completing one schedules the next occurrence) and carry minute estimates; Pomodoro sessions and the stopwatch log against the linked task, so Tasks shows actual-vs-estimate focus per item
+
+**Companion XP & levels** — completing tasks, focus sessions, habit check-ins, journal entries, cooking and water goals awards XP; your companion levels up (visible in the header counter and on Insights), backed by a full local XP/activity ledger
+
+**Insights** — focus by weekday, mood-vs-focus correlation over your own paired days, task completion by priority, 6-month money trend, project progress and 14-day XP activity — every chart computed on-device
+
+**Scenes** — one-click bundles of theme, opacity, compact layout and ambient sound (three built-ins plus snapshots of your own settings) in Settings → Appearance
+
+**Command palette+** — `Ctrl/Cmd+K` also lists commands (start/pause Pomodoro, pet, jump to panels, lock vault, export backup) before you even type
+
 **Settings & Privacy centre**
 - 5 themes, window opacity, compact mode, reduce-motion, speech/sound toggles
 - Desktop: transparent frameless mode, always-on-top
@@ -74,7 +86,7 @@ with goal, stretch suggestions, gentle water/break/posture nudges
 - Global shortcut `Ctrl/Cmd+Shift+Space` to show/hide the window
 - Single-instance lock, remembered window position, native notifications
 
-**Keyboard**: `Alt+1…9, 0` switch panels, `Ctrl/Cmd+K` opens global search.
+**Keyboard**: `Alt+1…9, 0` switch panels, `Ctrl/Cmd+K` opens search + commands (start Pomodoro, pet, lock vault, export…).
 
 ## Run it
 
@@ -143,11 +155,13 @@ src/
   lib/phrases.ts            companion speech, quotes, nudge lines
   lib/recipes.ts            cooking data: built-in recipes, custom-recipe
                             line-format parser, servings scaler
+  lib/insights.ts           pure analytics: weekday focus, mood/focus
+                            correlation, money trends, XP levels, recurrence
   lib/time.ts               dates, streaks, formatting
   components/companion.ts   SVG avatars with mood variants
   ui/*.ts                   one renderer per panel (home, focus, tasks,
-                            notes, habits, plan, cook, journal, money,
-                            calm, vault, settings)
+                            notes, habits, plan, goals, cook, journal,
+                            money, insights, calm, vault, settings)
   styles.css                5 themes, compact mode, animations
 electron/
   main.ts                   window/tray/shortcut, network block, IPC store
@@ -158,7 +172,7 @@ scripts/
   make-icon.mjs             generates build/icon.png (zero deps)
 ```
 
-State is a single local store with schema versioning (v1 backups migrate to v2: new sections start empty, built-in recipes are seeded) and defensive
+State is a single local store with schema versioning (v1/v2 backups migrate to v3: new sections start empty, built-in recipes/routines/scenes are seeded, older tasks gain default repeat/estimate fields) and defensive
 merging; panels re-render on change, while editor typing saves silently
 so your cursor never jumps. The Pomodoro state persists its end
 timestamp, so a session finishing while the app was closed still logs

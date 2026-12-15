@@ -95,6 +95,7 @@ export function renderHabits(container: HTMLElement, ctx: PanelCtx): void {
       const h = store.data.habits.find((x) => x.id === id);
       if (h && h.completions.includes(today)) {
         const streak = currentStreak(h.completions);
+        ctx.awardXp(5, 'Habit check-in');
         ctx.mood(streak >= 7 ? 'celebrate' : 'happy', 2200);
         if (streak >= 3) ctx.say(streak + '-day streak for ' + h.name + '! Kept only on this device.', 'celebrate');
         ctx.chime('pet');

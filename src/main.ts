@@ -19,11 +19,14 @@ import { renderJournal, selectJournalDate } from './ui/journal';
 import { renderMoney } from './ui/money';
 import { renderVault } from './ui/vault';
 import { selectNote } from './ui/notes';
+import { renderGoals } from './ui/goals';
+import { renderInsights } from './ui/insights';
+import { levelInfo } from './lib/insights';
 import type { CompanionAPI } from './vite-env';
 
 const TAB_ORDER: TabId[] = [
   'home', 'focus', 'tasks', 'notes', 'habits', 'plan',
-  'cook', 'journal', 'money', 'calm', 'vault', 'settings',
+  'goals', 'cook', 'journal', 'money', 'insights', 'calm', 'vault', 'settings',
 ];
 const PANELS: Record<TabId, (c: HTMLElement, ctx: PanelCtx) => void> = {
   home: renderHome,
@@ -32,9 +35,11 @@ const PANELS: Record<TabId, (c: HTMLElement, ctx: PanelCtx) => void> = {
   notes: renderNotes,
   habits: renderHabits,
   plan: renderPlan,
+  goals: renderGoals,
   cook: renderCook,
   journal: renderJournal,
   money: renderMoney,
+  insights: renderInsights,
   calm: renderCalm,
   vault: renderVault,
   settings: renderSettings,
@@ -79,7 +84,7 @@ function renderCompanion(): void {
   const nameEl = document.getElementById('companionName');
   if (nameEl) nameEl.textContent = s.companionName;
   const moodEl = document.getElementById('moodLabel');
-  if (moodEl) moodEl.textContent = '· ' + MOOD_LABELS[mood];
+  if (moodEl) moodEl.textContent = '· ' + MOOD_LABELS[mood] + ' \u00b7 Lv ' + levelInfo(store.data.xp).level;
   const bubble = document.getElementById('bubble');
   if (bubble && (!s.showBubble || !s.speechEnabled)) bubble.classList.add('hidden');
   box.classList.toggle('petting', mood === 'love');
@@ -199,6 +204,22 @@ function lockApp(): void {
   toast('Vault locked.');
 }
 
+function awardXp(amount: number, reason: string): void {
+  if (!store || amount <= 0) return;
+  const beforeLevel = levelInfo(store.data.xp).level;
+  store.update((dd) => {
+    dd.xp += amount;
+    dd.xpLog.push({ id: crypto.randomUUID(), at: Date.now(), amount, reason });
+    if (dd.xpLog.length > 500) dd.xpLog = dd.xpLog.slice(-500);
+  });
+  const afterLevel = levelInfo(store.data.xp).level;
+  if (afterLevel > beforeLevel) {
+    chime('complete');
+    say('Level up! I am now level ' + afterLevel + '. Grown entirely on this device.', 'celebrate');
+    toast('Companion leveled up to ' + afterLevel + ' (+' + amount + ' XP)');
+  }
+}
+
 const ctx: PanelCtx = {
   get store() {
     return store;
@@ -210,6 +231,7 @@ const ctx: PanelCtx = {
   lockApp,
   rerender: () => render(),
   goTab: (t) => setTab(t),
+  awardXp: (amount, reason) => awardXp(amount, reason),
   chime,
 };
 
@@ -224,7 +246,32 @@ let paletteIndex = 0;
 
 function buildPaletteItems(queryRaw: string): PaletteItem[] {
   const q = queryRaw.trim().toLowerCase();
-  if (q.length < 2) return [];
+  const commands: PaletteItem[] = [
+    { kind: 'Command', label: store.data.pomodoro.running ? 'Pause Pomodoro' : 'Start Pomodoro', action: () => togglePomodoroFromTray() },
+    { kind: 'Command', label: 'Pet ' + store.data.settings.companionName, action: () => $avatarBox().click() },
+    { kind: 'Command', label: 'Go to Tasks', action: () => setTab('tasks') },
+    { kind: 'Command', label: 'Go to Notes', action: () => setTab('notes') },
+    { kind: 'Command', label: 'Go to Cook', action: () => setTab('cook') },
+    { kind: 'Command', label: 'Go to Insights', action: () => setTab('insights') },
+    { kind: 'Command', label: 'Go to Goals', action: () => setTab('goals') },
+  ];
+  if (store.data.vault) {
+    commands.push({ kind: 'Command', label: 'Lock vault', action: () => lockApp() });
+  }
+  commands.push({
+    kind: 'Command',
+    label: 'Export backup (JSON)',
+    action: () => {
+      const blob = new Blob([store.exportJson()], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'companion-backup.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    },
+  });
+  if (q.length < 2) return commands.slice(0, 8);
   const d = store.data;
   const out: PaletteItem[] = [];
   const push = (kind: string, label: string, action: () => void) => {
@@ -238,6 +285,9 @@ function buildPaletteItems(queryRaw: string): PaletteItem[] {
   for (const h of d.habits) if (h.name.toLowerCase().includes(q)) push('Habit', h.name, () => setTab('habits'));
   for (const ev of d.events) if ((ev.title + ' ' + ev.note).toLowerCase().includes(q)) push('Event', ev.title, () => setTab('plan'));
   for (const sec of d.secrets) if (sec.title.toLowerCase().includes(q)) push('Vault', sec.title + ' (secret not searchable)', () => setTab('vault'));
+  for (const cmd of commands) {
+    if (cmd.label.toLowerCase().includes(q)) push(cmd.kind, cmd.label, cmd.action);
+  }
   return out;
 }
 
@@ -245,7 +295,7 @@ function renderPaletteResults(): void {
   const wrap = document.getElementById('paletteResults');
   if (!wrap) return;
   if (paletteItems.length === 0) {
-    wrap.innerHTML = '<p class="muted palette-empty">Type at least 2 characters to search everything (locally).</p>';
+    wrap.innerHTML = '<p class="muted palette-empty">No matches — try different words, or a command like Pomodoro.</p>';
     return;
   }
   wrap.innerHTML = paletteItems
@@ -324,7 +374,14 @@ function completePomodoroPhase(): void {
     const p = dd.pomodoro;
     const ss = dd.settings;
     if (phase === 'focus') {
-      dd.sessions.push({ id: crypto.randomUUID(), date: todayStr(), minutes: planned, endedAt: Date.now() });
+      dd.sessions.push({
+        id: crypto.randomUUID(),
+        date: todayStr(),
+        minutes: planned,
+        endedAt: Date.now(),
+        todoId: before.focusTodoId,
+        todoTitle: focusTodo && !locked ? focusTodo.title : undefined,
+      });
       p.cycle += 1;
       const isLong = p.cycle >= ss.cyclesBeforeLong;
       const nextPhase = isLong ? 'longBreak' : 'break';
@@ -366,6 +423,7 @@ function completePomodoroPhase(): void {
         : planned + ' minutes done' + (focusTodo ? ' on “' + focusTodo.title + '”.' : '.') + ' Break time.',
     );
     say(randomPhrase('celebrate', s.companionName), 'celebrate');
+    awardXp(15, 'Focus session');
   } else {
     notify('Break over', locked ? 'Ready when you are.' : 'Break finished — ready for the next round?');
     say(randomPhrase('calm', s.companionName), 'calm');

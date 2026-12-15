@@ -4,6 +4,8 @@ import {
   defaultPomodoro,
   defaultSettings,
   defaultStore,
+  type Routine,
+  type Scene,
   type StoreData,
 } from './types';
 import { BUILTIN_RECIPES, loadCustomRecipes, saveCustomRecipes, type Recipe } from './recipes';
@@ -38,6 +40,22 @@ function cloneRecipes(): Recipe[] {
   return JSON.parse(JSON.stringify(BUILTIN_RECIPES)) as Recipe[];
 }
 
+function defaultRoutines(): Routine[] {
+  return [
+    { id: 'routine-morning', name: 'Morning routine', preset: true, items: ['Make the bed', 'Drink a glass of water', 'Review today\u2019s top 3 tasks', 'Quick stretch'] },
+    { id: 'routine-evening', name: 'Evening wind-down', preset: true, items: ['Tidy the desk', 'Journal today\u2019s mood', 'Plan tomorrow\u2019s top task', 'Screens-off stretch'] },
+    { id: 'routine-weekly', name: 'Weekly reset', preset: true, items: ['Clear completed tasks', 'Review money this week', 'Water the plants', 'Look ahead at the calendar'] },
+  ];
+}
+
+function defaultScenes(): Scene[] {
+  return [
+    { id: 'scene-focus', name: 'Deep Focus', preset: true, theme: 'midnight', opacity: 100, compact: true, focusSound: 'brown' },
+    { id: 'scene-cozy', name: 'Cozy Evening', preset: true, theme: 'sunset', opacity: 96, compact: false, focusSound: 'rain' },
+    { id: 'scene-morning', name: 'Bright Morning', preset: true, theme: 'porcelain', opacity: 100, compact: false, focusSound: 'none' },
+  ];
+}
+
 function mergeWithDefaults(raw: unknown): StoreData {
   const base = defaultStore();
   if (!raw || typeof raw !== 'object') return base;
@@ -47,7 +65,9 @@ function mergeWithDefaults(raw: unknown): StoreData {
     ...r,
     settings: { ...base.settings, ...(r.settings ?? {}) },
     pomodoro: { ...base.pomodoro, ...(r.pomodoro ?? {}) },
-    todos: Array.isArray(r.todos) ? r.todos : [],
+    todos: Array.isArray(r.todos)
+      ? r.todos.map((t) => ({ ...t, projectId: t.projectId ?? null, estimateMin: t.estimateMin ?? 0, recur: t.recur ?? 'none' }))
+      : [],
     notes: Array.isArray(r.notes) ? r.notes : [],
     habits: Array.isArray(r.habits) ? r.habits : [],
     reminders: Array.isArray(r.reminders) ? r.reminders : [],
@@ -60,6 +80,12 @@ function mergeWithDefaults(raw: unknown): StoreData {
     transactions: Array.isArray(r.transactions) ? r.transactions : [],
     events: Array.isArray(r.events) ? r.events : [],
     secrets: Array.isArray(r.secrets) ? r.secrets : [],
+    projects: Array.isArray(r.projects) ? r.projects : [],
+    goals: Array.isArray(r.goals) ? r.goals : [],
+    routines: Array.isArray(r.routines) ? r.routines : defaultRoutines(),
+    scenes: Array.isArray(r.scenes) ? r.scenes : defaultScenes(),
+    xp: typeof r.xp === 'number' ? r.xp : 0,
+    xpLog: Array.isArray(r.xpLog) ? r.xpLog : [],
     version: SCHEMA_VERSION,
   };
   // A timer that expired while the app was closed is handled by the UI tick.
@@ -102,7 +128,11 @@ export class Store {
         data = defaultStore();
       }
     }
-    if (!raw) data.recipes = cloneRecipes();
+    if (!raw) {
+      data.recipes = cloneRecipes();
+      data.routines = defaultRoutines();
+      data.scenes = defaultScenes();
+    }
     // One-time migration: custom recipes saved by the standalone cooking
     // module under its own localStorage key join the main store, then the
     // legacy key is cleared so deleted recipes stay deleted.
@@ -294,6 +324,8 @@ export class Store {
     this.key = null;
     this.data = defaultStore();
     this.data.recipes = cloneRecipes();
+    this.data.routines = defaultRoutines();
+    this.data.scenes = defaultScenes();
     // Default the timer length to settings default.
     this.data.pomodoro.remainingMs = this.data.settings.workMin * 60 * 1000;
     this.data.pomodoro.plannedMin = this.data.settings.workMin;

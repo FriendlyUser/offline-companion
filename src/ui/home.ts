@@ -2,6 +2,7 @@ import { esc } from './dom';
 import type { PanelCtx } from './panel';
 import { addDays, fmtClockSeconds, fmtDateLong, greetingForHour, lastNDays, parseDateStr, relDayLabel, toDateStr, todayStr, bestStreak, currentStreak } from '../lib/time';
 import { quoteOfDay, greetingLine } from '../lib/phrases';
+import { levelInfo } from '../lib/insights';
 
 export function renderHome(container: HTMLElement, ctx: PanelCtx): void {
   const { store } = ctx;
@@ -87,6 +88,7 @@ export function renderHome(container: HTMLElement, ctx: PanelCtx): void {
     reviewRow('Recipes cooked', String(cookedWeek)) +
     reviewRow('Habit check-ins', String(habitWeek)) +
     reviewRow('Money net this month', fmtC(moneyNetCents)) +
+    reviewRow('Companion XP', d.xp + ' XP \u00b7 level ' + levelInfo(d.xp).level) +
     '<p class="muted small">Generated on this device from your local data. Nothing is shared.</p></section>';
 
   const onboard = !d.onboarded
@@ -184,6 +186,7 @@ export function renderHome(container: HTMLElement, ctx: PanelCtx): void {
       });
       if (delta > 0 && waterToday + delta >= s.waterGoalMl && waterToday < s.waterGoalMl) {
         ctx.say('Water goal reached. Hydration champion.', 'celebrate');
+        ctx.awardXp(5, 'Water goal reached');
         ctx.chime('complete');
       }
     });
@@ -201,6 +204,7 @@ export function renderHome(container: HTMLElement, ctx: PanelCtx): void {
       const h = store.data.habits.find((x) => x.id === id);
       if (h?.completions.includes(today)) {
         ctx.mood('happy', 2000);
+        ctx.awardXp(5, 'Habit check-in');
         if (currentStreak(h.completions) >= 3) ctx.say(currentStreak(h.completions) + ' day streak for ' + h.name + '! Logged locally.', 'celebrate');
       }
     });

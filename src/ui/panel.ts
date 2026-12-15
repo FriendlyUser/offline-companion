@@ -3,7 +3,7 @@ import type { Mood } from '../lib/phrases';
 
 export type TabId =
   | 'home' | 'focus' | 'tasks' | 'notes' | 'habits' | 'plan'
-  | 'cook' | 'journal' | 'money' | 'calm' | 'vault' | 'settings';
+  | 'goals' | 'cook' | 'journal' | 'money' | 'insights' | 'calm' | 'vault' | 'settings';
 
 export interface PanelCtx {
   store: Store;
@@ -20,6 +20,7 @@ export interface PanelCtx {
   /** Re-render the active panel. */
   rerender: () => void;
   goTab: (t: TabId) => void;
+  awardXp: (amount: number, reason: string) => void;
   /** Play a local chime. */
   chime: (kind: 'complete' | 'start' | 'reminder' | 'pet') => void;
 }

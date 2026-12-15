@@ -65,6 +65,10 @@ check('built-in recipes integrated (Cook panel)', bundle.includes('Tomato Basil 
 check('global search palette in built page', html.includes('id="palette"') && html.includes('id="paletteInput"'));
 check('new tabs present (cook/journal/money/vault)', ['cook', 'journal', 'money', 'vault'].every((t) => html.includes('data-tab="' + t + '"')));
 check('vault-item secret encryption present', bundle.includes('secretEnc'));
+check('goals/insights tabs present', html.includes('data-tab="goals"') && html.includes('data-tab="insights"'));
+check('XP levels present', bundle.includes('Level up') && bundle.includes('xpLog'));
+check('insights mood/focus correlation present', bundle.includes('Mood &amp; focus'));
+check('palette commands present', bundle.includes('Start Pomodoro') || bundle.includes('Pause Pomodoro'));
 
 console.log(failures === 0 ? '\nAll smoke checks passed.' : '\n' + failures + ' check(s) failed.');
 process.exit(failures === 0 ? 0 : 1);

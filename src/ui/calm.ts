@@ -142,11 +142,15 @@ export function renderCalm(container: HTMLElement, ctx: PanelCtx): void {
   container.querySelectorAll<HTMLButtonElement>('[data-water]').forEach((b) => {
     b.addEventListener('click', () => {
       const delta = parseInt(b.dataset.water ?? '0', 10);
+      const prevTotal = store.data.water[today] ?? 0;
       store.update((dd) => {
         dd.water[today] = Math.max(0, (dd.water[today] ?? 0) + delta);
       });
       const nowTotal = store.data.water[today] ?? 0;
-      if (delta > 0 && nowTotal >= s.waterGoalMl) ctx.say('Water goal reached today. Excellent.', 'celebrate');
+      if (delta > 0 && nowTotal >= s.waterGoalMl && prevTotal < s.waterGoalMl) {
+        ctx.say('Water goal reached today. Excellent.', 'celebrate');
+        ctx.awardXp(5, 'Water goal reached');
+      }
     });
   });
 

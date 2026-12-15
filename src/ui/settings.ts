@@ -2,6 +2,8 @@ import { esc, qs, val } from './dom';
 import type { PanelCtx } from './panel';
 import { AVATARS, THEMES, type AvatarId, type ThemeId } from '../lib/types';
 import { avatarSvg } from '../components/companion';
+import { sound } from '../lib/audio';
+import { newId } from '../lib/types';
 import { fmtClockSeconds } from '../lib/time';
 
 let wipeArmed = false;
@@ -33,7 +35,7 @@ export function renderSettings(container: HTMLElement, ctx: PanelCtx): void {
 
   const counts =
     '<li>Tasks: ' + d.todos.length + ' · Notes: ' + d.notes.length + ' · Habits: ' + d.habits.length +
-    ' · Reminders: ' + d.reminders.length + ' · Focus sessions: ' + d.sessions.length + '</li>' +
+    ' · Reminders: ' + d.reminders.length + ' · Focus sessions: ' + d.sessions.length + ' \u00b7 Projects: ' + d.projects.length + ' \u00b7 Goals: ' + d.goals.length + ' \u00b7 Recipes: ' + d.recipes.length + ' \u00b7 Journal: ' + d.journal.length + ' \u00b7 Transactions: ' + d.transactions.length + ' \u00b7 Vault items: ' + d.secrets.length + ' \u00b7 XP: ' + d.xp + '</li>' +
     '<li>Stored size: ~' + Math.max(1, Math.round(store.sizeBytes / 1024)) + ' KB on this device</li>' +
     '<li>Last saved: ' + (store.savedAt ? fmtClockSeconds(new Date(store.savedAt)) : '—') + '</li>' +
     '<li>Companion petted: ' + d.petCount + ' times (counted locally, obviously)</li>';
@@ -85,6 +87,13 @@ export function renderSettings(container: HTMLElement, ctx: PanelCtx): void {
     toggleRow('alwaysOnTopToggle', 'Always on top', s.alwaysOnTop, isElectron ? 'Desktop app only.' : 'Available in the desktop (Electron) build.') +
     '</section>' +
 
+    '<section class="card"><h3>Scenes</h3>' +
+    '<p class="muted small">One-click bundles of theme, opacity, compact layout and ambient sound. Applying a scene updates those settings instantly.</p>' +
+    '<div class="row gap wrap">' +
+    d.scenes.map((sc) => '<button type="button" class="btn btn-small" data-scene-apply="' + sc.id + '">' + esc(sc.name) + (sc.preset ? ' \u00b7 built-in' : '') + '</button>' + (sc.preset ? '' : '<button type="button" class="btn btn-small ghost" data-scene-del="' + sc.id + '" aria-label="Delete scene">\u00d7</button>')).join('') +
+    '</div>' +
+    '<form id="sceneForm" class="add-form"><input id="sceneName" type="text" placeholder="Scene name from current settings" maxlength="40" aria-label="Scene name" class="grow-input"><button type="submit" class="btn btn-small">Save current as scene</button></form></section>' +
+
     '<section class="card"><h3>Sound & notifications</h3>' +
     toggleRow('soundEnabledSet', 'Sound effects', s.soundEnabled) +
     '<p class="muted small">Notification permission: <strong>' + esc(notifPerm) + '</strong>. ' +
@@ -100,7 +109,7 @@ export function renderSettings(container: HTMLElement, ctx: PanelCtx): void {
     (wipeArmed ? ' <button type="button" class="btn ghost" id="wipeCancel">Keep my data</button>' : '') +
     '</section>' +
 
-    '<section class="card"><h3>About</h3><p class="muted small">Companion 1.1.0 · TypeScript · Zero runtime dependencies · MIT-licensed local-first build. ' +
+    '<section class="card"><h3>About</h3><p class="muted small">Companion 1.2.0 · TypeScript · Zero runtime dependencies · MIT-licensed local-first build. ' +
     'Shortcuts: Alt+1…8 switch panels, Ctrl/Cmd+K opens global search (tasks, notes, recipes, journal, money, secrets by title), Ctrl/Cmd+Shift+Space toggles the desktop window (Electron).</p></section>';
 
   // Export / import
@@ -200,6 +209,43 @@ export function renderSettings(container: HTMLElement, ctx: PanelCtx): void {
     });
   });
   bindToggle(container, '#alwaysOnTopToggle', (v) => store.update((dd) => { dd.settings.alwaysOnTop = v; }));
+
+  container.querySelectorAll<HTMLButtonElement>('[data-scene-apply]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const scene = store.data.scenes.find((x) => x.id === (b.dataset.sceneApply ?? ''));
+      if (!scene) return;
+      store.update((dd) => {
+        dd.settings.theme = scene.theme;
+        dd.settings.opacity = scene.opacity;
+        dd.settings.compact = scene.compact;
+        dd.settings.focusSound = scene.focusSound;
+      });
+      sound.refresh(scene.focusSound, store.data.settings.focusVolume, store.data.settings.soundEnabled);
+      ctx.toast('Scene applied: ' + scene.name);
+      ctx.say('Scene set to ' + scene.name + '.', 'calm');
+    });
+  });
+  container.querySelectorAll<HTMLButtonElement>('[data-scene-del]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const id = b.dataset.sceneDel ?? '';
+      store.update((dd) => {
+        dd.scenes = dd.scenes.filter((x) => x.id !== id);
+      });
+    });
+  });
+  qs(container, '#sceneForm')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = val(container, '#sceneName').trim();
+    if (!name) {
+      ctx.toast('Give the scene a name first.');
+      return;
+    }
+    const cur = store.data.settings;
+    store.update((dd) => {
+      dd.scenes.push({ id: newId(), name, theme: cur.theme, opacity: cur.opacity, compact: cur.compact, focusSound: cur.focusSound });
+    });
+    ctx.toast('Scene saved: ' + name);
+  });
 
   container.querySelectorAll<HTMLButtonElement>('[data-theme-pick]').forEach((b) => {
     b.addEventListener('click', () => {

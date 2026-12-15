@@ -67,7 +67,7 @@ export function renderFocus(container: HTMLElement, ctx: PanelCtx): void {
 
     '<section class="card center-card"><h3>Stopwatch</h3><p class="timer-med" id="swTime">' + fmtStopwatch(swElapsed + (swRunning ? Date.now() - swStartAt : 0)) + '</p>' +
     '<div class="row center gap"><button type="button" class="btn btn-primary" id="swToggle">' + (swRunning ? 'Pause' : 'Start') + '</button>' +
-    '<button type="button" class="btn" id="swLap">Lap</button><button type="button" class="btn ghost" id="swReset">Reset</button></div>' +
+    '<button type="button" class="btn" id="swLap">Lap</button><button type="button" class="btn" id="swLog">Log as focus</button><button type="button" class="btn ghost" id="swReset">Reset</button></div>' +
     '<ol class="laps" id="swLaps">' + swLaps.map((l, i) => '<li>Lap ' + (i + 1) + ' — ' + fmtStopwatch(l) + '</li>').join('') + '</ol></section>' +
 
     '<section class="card center-card"><h3>Countdown</h3><div class="row center gap end">' +
@@ -195,6 +195,21 @@ export function renderFocus(container: HTMLElement, ctx: PanelCtx): void {
     if (swTimer) clearInterval(swTimer);
     swTimer = null;
     ctx.rerender();
+  });
+  qs<HTMLButtonElement>(container, '#swLog')?.addEventListener('click', () => {
+    const totalMs = swElapsed + (swRunning ? Date.now() - swStartAt : 0);
+    const mins = Math.round(totalMs / 60000);
+    if (mins < 1) {
+      ctx.toast('Stopwatch needs at least a minute to log.');
+      return;
+    }
+    const todoId = store.data.pomodoro.focusTodoId;
+    const todo = todoId ? store.data.todos.find((t) => t.id === todoId) : undefined;
+    store.update((dd) => {
+      dd.sessions.push({ id: crypto.randomUUID(), date: todayStr(), minutes: mins, endedAt: Date.now(), todoId, todoTitle: todo?.title });
+    });
+    ctx.awardXp(5, 'Stopwatch focus logged');
+    ctx.toast(mins + ' min logged as focus' + (todo ? ' on ' + todo.title : '') + '.');
   });
 
   // Countdown wiring

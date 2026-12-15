@@ -446,6 +446,7 @@ function renderCookMode(container: HTMLElement, ctx: PanelCtx, recipe: Recipe): 
     stepIdx = 0;
     timerRemainingMs = null;
     ctx.chime('complete');
+    ctx.awardXp(15, 'Cooked ' + recipe.title);
     ctx.say(recipe.title + ' is done! Logged in your cooking history.', 'celebrate');
     ctx.toast(recipe.title + ' cooked and logged locally.');
   });
