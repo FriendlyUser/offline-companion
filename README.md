@@ -179,3 +179,9 @@ correctly on next launch.
   touches the network.
 
 No telemetry was harmed in the making of this app, because none exists.
+
+## License
+
+MIT — see [LICENSE](LICENSE). Use it, modify it, ship it; attribution is the only requirement.
+The app itself makes no network requests, but running `npm install` does fetch
+dev tooling from the npm registry, as noted above.

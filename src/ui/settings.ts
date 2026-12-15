@@ -100,7 +100,7 @@ export function renderSettings(container: HTMLElement, ctx: PanelCtx): void {
     (wipeArmed ? ' <button type="button" class="btn ghost" id="wipeCancel">Keep my data</button>' : '') +
     '</section>' +
 
-    '<section class="card"><h3>About</h3><p class="muted small">Companion 1.1.0 · TypeScript · Zero runtime dependencies · MIT-style local-first build. ' +
+    '<section class="card"><h3>About</h3><p class="muted small">Companion 1.1.0 · TypeScript · Zero runtime dependencies · MIT-licensed local-first build. ' +
     'Shortcuts: Alt+1…8 switch panels, Ctrl/Cmd+K opens global search (tasks, notes, recipes, journal, money, secrets by title), Ctrl/Cmd+Shift+Space toggles the desktop window (Electron).</p></section>';
 
   // Export / import

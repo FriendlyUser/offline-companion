@@ -2,6 +2,7 @@
   "name": "offline-companion",
   "version": "1.1.0",
   "private": true,
+  "license": "MIT",
   "description": "A privacy-focused, entirely offline desktop companion (TypeScript). Pomodoro, tasks, notes, habits, reminders, vault lock — no network, no telemetry, no accounts.",
   "main": "dist-electron/electron/main.js",
   "scripts": {
