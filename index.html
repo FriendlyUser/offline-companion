@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en" data-theme="midnight">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#12101d" />
+    <!-- Privacy: no external origins. Scripts/styles are self-hosted only;
+         network connections are limited to this origin (the local dev
+         server socket during development; nothing at rest in production). -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ws://localhost:* http://localhost:*; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    />
+    <title>Companion — Offline Desktop Friend</title>
+  </head>
+  <body>
+    <div id="app" class="app">
+      <header id="stage">
+        <div class="stage-top">
+          <span class="badge" title="This app makes no network requests.">
+            <span class="dot dot-ok"></span> Offline · Local only · 0 trackers
+          </span>
+          <span id="clockMini" class="clock-mini"></span>
+          <span class="win-controls" id="winControls">
+            <button id="winMin" type="button" aria-label="Minimize">–</button>
+            <button id="winClose" type="button" aria-label="Close">×</button>
+          </span>
+        </div>
+
+        <div class="companion-row">
+          <button id="avatarBox" type="button" aria-label="Pet your companion" title="Click to pet"></button>
+          <div id="bubble" class="bubble hidden" role="status">
+            <p id="bubbleText"></p>
+          </div>
+        </div>
+
+        <div class="companion-name-row">
+          <span id="companionName">Companion</span>
+          <span id="moodLabel" class="mood-label"></span>
+        </div>
+
+        <nav id="tabs" role="tablist" aria-label="Companion panels">
+          <button type="button" role="tab" data-tab="home">Home</button>
+          <button type="button" role="tab" data-tab="focus">Focus</button>
+          <button type="button" role="tab" data-tab="tasks">Tasks</button>
+          <button type="button" role="tab" data-tab="notes">Notes</button>
+          <button type="button" role="tab" data-tab="habits">Habits</button>
+          <button type="button" role="tab" data-tab="plan">Plan</button>
+          <button type="button" role="tab" data-tab="cook">Cook</button>
+          <button type="button" role="tab" data-tab="journal">Journal</button>
+          <button type="button" role="tab" data-tab="money">Money</button>
+          <button type="button" role="tab" data-tab="calm">Calm</button>
+          <button type="button" role="tab" data-tab="vault">Vault</button>
+          <button type="button" role="tab" data-tab="settings">Settings</button>
+        </nav>
+      </header>
+
+      <main id="panel" tabindex="-1" aria-live="off"></main>
+
+      <div id="palette" class="palette-overlay hidden">
+        <div class="palette-card" role="dialog" aria-label="Global search">
+          <input id="paletteInput" type="text" placeholder="Search tasks, notes, recipes, journal, money, vault titles…" aria-label="Global search" autocomplete="off">
+          <div id="paletteResults"></div>
+          <p class="muted small palette-hint">↑↓ move · Enter open · Esc close · searched locally, on this device only</p>
+        </div>
+      </div>
+
+      <div id="lockOverlay" class="lock-overlay hidden">
+        <form id="lockForm" class="lock-card">
+          <div id="lockAvatar" class="lock-avatar"></div>
+          <h2>Vault locked</h2>
+          <p>
+            Your tasks and notes are encrypted on this device.
+            Enter your passphrase to unlock — nothing leaves this machine.
+          </p>
+          <label>
+            Passphrase
+            <input id="lockPass" type="password" autocomplete="current-password" required />
+          </label>
+          <p id="lockError" class="error-text"></p>
+          <button type="submit" class="btn btn-primary btn-block">Unlock</button>
+        </form>
+      </div>
+
+      <div id="toasts" aria-live="polite"></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
